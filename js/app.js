@@ -51,6 +51,9 @@ function nachtragsBlock(n, mitDoc = true) {
   </article>`;
 }
 function fristBadge(v) {
+  if (v.kategorie === 'Darlehen' && v.darlehen?.faelligkeit && v.status !== 'beendet') {
+    return `<span class="badge grau" title="Letzte Rate / Fälligkeit">fällig ${c.fmtDatum(v.darlehen.faelligkeit)}</span>`;
+  }
   const sp = c.kuendigungSpaetestens(v);
   if (!sp || v.status === 'gekündigt' || v.status === 'beendet') return '';
   const t = c.tageBis(sp);
@@ -140,9 +143,23 @@ async function aktualisieren(mitMeldung = true) {
   if (!dbx.isConnected()) return route();
   const knopf = $('#b-aktualisieren');
   if (knopf) { knopf.disabled = true; knopf.textContent = 'Lädt …'; }
+  pruefeUpdate();
   const ok = await versuch(() => store.synchronisiere());
   route();
   if (ok && mitMeldung) toast(`${store.state.roh.length} Dateien geladen.`);
+}
+
+// Läuft die App lange im Hintergrund (iPhone-Home-Bildschirm), bleibt alter Code im Speicher.
+// Beim Aktualisieren prüfen wir deshalb auf eine neue Version und laden sie dann neu.
+let neuLaden = false;
+navigator.serviceWorker?.addEventListener('controllerchange', () => { if (neuLaden) location.reload(); });
+async function pruefeUpdate() {
+  try {
+    const r = await navigator.serviceWorker?.getRegistration();
+    if (!r) return;
+    await r.update();
+    if (r.installing || r.waiting) { neuLaden = true; toast('Neue App-Version wird geladen …'); }
+  } catch { /* offline o. ä. */ }
 }
 
 // ---------------- Erinnerungen in der App ----------------
@@ -184,7 +201,9 @@ window.addEventListener('hashchange', route);
 function uebersicht() {
   const vs = store.state.vertraege.filter((v) => v.status !== 'beendet' && !istNachtrag(v));
   const offeneNachtraege = store.state.vertraege.filter(istNachtrag);
-  const jahres = vs.reduce((a, v) => a + (c.jahresbeitrag(v) || 0), 0);
+  // Darlehensraten sind keine Beiträge: sie stehen bei der Restschuld.
+  const jahres = vs.filter((v) => v.kategorie !== 'Darlehen').reduce((a, v) => a + (c.jahresbeitrag(v) || 0), 0);
+  const ratenJahr = vs.filter((v) => v.kategorie === 'Darlehen').reduce((a, v) => a + (c.jahresbeitrag(v) || 0), 0);
   const restschuld = vs.filter((v) => v.kategorie === 'Darlehen').reduce((a, v) => a + c.restschuld(v), 0);
   const fristen = vs.map((v) => ({ v, sp: c.kuendigungSpaetestens(v) })).filter((x) => x.sp && x.v.status !== 'gekündigt' && c.tageBis(x.sp) >= 0 && c.tageBis(x.sp) <= 120)
     .sort((a, b) => a.sp - b.sp);
@@ -213,12 +232,13 @@ function uebersicht() {
   const fehlerKarte = store.state.syncFehler ? `<div class="karte fehler"><b>Verträge konnten nicht geladen werden.</b><p>${esc(store.state.syncFehler)}</p></div>` : '';
   main().innerHTML = `
     <div class="kopf"><h1>Übersicht</h1>${dbx.isConnected() ? `<div class="aktionen"><button id="b-aktualisieren">Aktualisieren</button></div>` : ''}</div>
+    ${dbx.isConnected() ? `<p class="info stand">Stand ${store.state.letzteSync ? `${c.fmtDatum(store.state.letzteSync)}, ${store.state.letzteSync.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : 'unbekannt'} · ${store.state.roh.length} Dateien aus der Dropbox · App ${esc(CONFIG.version)}</p>` : ''}
     ${fehlerKarte}
     <form id="f-suche" class="suchleiste"><input type="search" name="q" placeholder="Vertrag suchen: Nummer, Kennzeichen, Objekt, Zähler, Betrag …" autocomplete="off"><button class="primaer">Suchen</button></form>
     <div class="kpis">
       <div class="kpi"><span>Aktive Verträge</span><b>${vs.length}</b></div>
-      <div class="kpi"><span>Beiträge pro Jahr</span><b>${c.fmtEuro(jahres)}</b><small>Ø ${c.fmtEuro(jahres / 12)} im Monat</small></div>
-      <div class="kpi"><span>Restschuld Darlehen</span><b>${c.fmtEuro(restschuld)}</b></div>
+      <div class="kpi"><span>Beiträge pro Jahr (ohne Darlehen)</span><b>${c.fmtEuro(jahres)}</b><small>Ø ${c.fmtEuro(jahres / 12)} im Monat</small></div>
+      <div class="kpi"><span>Restschuld Darlehen</span><b>${c.fmtEuro(restschuld)}</b>${ratenJahr ? `<small>Raten Ø ${c.fmtEuro(ratenJahr / 12)} im Monat</small>` : ''}</div>
       <div class="kpi ${fristen.some((f) => c.tageBis(f.sp) <= 31) ? 'warn' : ''}"><span>Fristen in 120 Tagen</span><b>${fristen.length}</b></div>
     </div>
     ${hinweisKarte}

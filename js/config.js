@@ -10,4 +10,6 @@ export const CONFIG = {
   daten: '/KI - Zugriff/_Vertragsdaten',
   // Claude-Modell für die Vertragsanalyse in der App.
   modell: 'claude-opus-5-5',
+  // App-Version, muss zu VERSION in sw.js passen.
+  version: 'vv-11',
 };
