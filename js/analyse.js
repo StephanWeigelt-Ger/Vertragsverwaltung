@@ -56,6 +56,7 @@ export const SCHEMA_BESCHREIBUNG = `{
     "tilgungsart": "Annuität | Tilgungsdarlehen | endfällig",
     "tilgung_anfang_prozent": "Zahl",
     "tilgung_betrag": "Zahl je Rate bei Tilgungsdarlehen",
+    "tilgungsfrei_bis": "YYYY-MM-DD, Ende einer tilgungsfreien Zeit (nur Zinsen), sonst null",
     "rate": "Zahl je Rate (Zins + Tilgung)",
     "rate_rhythmus": "monatlich | vierteljährlich | halbjährlich | jährlich",
     "naechste_rate": "YYYY-MM-DD",

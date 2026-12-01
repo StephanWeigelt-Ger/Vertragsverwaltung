@@ -46,7 +46,7 @@ async function cacheSchreiben() {
 
 export async function ladeCache() {
   const c = await lock.decryptJSON(localStorage.getItem('vv.cache')).catch(() => null);
-  if (c) vertraege = c.vertraege;
+  if (c) { vertraege = c.vertraege; letzteSync = c.zeit ? new Date(c.zeit) : null; }
   demo = !dbx.isConnected();
   if (demo && !vertraege.length) vertraege = structuredClone(DEMO);
   geaendert();

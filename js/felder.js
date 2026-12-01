@@ -89,6 +89,7 @@ export const ABSCHNITTE = [
       { k: 'tilgungsart', label: 'Tilgungsart', typ: 'auswahl', werte: ['Annuität', 'Tilgungsdarlehen', 'endfällig'] },
       { k: 'rate', label: 'Rate (€)', typ: 'euro' },
       { k: 'tilgung_betrag', label: 'Tilgung je Rate (€, bei Tilgungsdarlehen)', typ: 'euro' },
+      { k: 'tilgungsfrei_bis', label: 'Tilgungsfrei bis (nur Zinsen)', typ: 'datum' },
       { k: 'rate_rhythmus', label: 'Ratenrhythmus', typ: 'auswahl', werte: R },
       { k: 'naechste_rate', label: 'Nächste Rate am', typ: 'datum' },
       { k: 'faelligkeit', label: 'Fälligkeit / Laufzeitende', typ: 'datum' },

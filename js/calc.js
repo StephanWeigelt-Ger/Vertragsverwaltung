@@ -76,7 +76,12 @@ export function jahresbeitrag(v) {
 // Nächster Termin, zu dem der Vertrag endet (Ablauf / Hauptfälligkeit), ab Stichtag.
 // Läuft ein Vertrag mit Verlängerung, wird der Termin so oft verschoben, bis die
 // Kündigungsfrist noch eingehalten werden kann.
+// Darlehen haben feste Laufzeiten; der Darlehensnehmer muss nicht fristgerecht kündigen.
+// Für sie gibt es deshalb keinen Kündigungstermin (Erinnerung kommt über die Zinsbindung).
+const ohneKuendigung = (v) => v.kategorie === 'Darlehen';
+
 export function naechsterKuendigungstermin(v, heute = new Date()) {
+  if (ohneKuendigung(v)) return null;
   heute = parseDate(heute);
   let termin = parseDate(v.vertragsende) || parseDate(v.hauptfaelligkeit);
   if (!termin) return null;
@@ -133,6 +138,8 @@ export function tilgungsplan(v, stichtag = new Date()) {
   const rate = num(d.rate);
   const ende = parseDate(d.faelligkeit);
   const konstTilg = num(d.tilgung_betrag);
+  // Tilgungsfreie Zeit: bis zu diesem Datum werden nur Zinsen gezahlt.
+  const tilgungsfrei = parseDate(d.tilgungsfrei_bis || v.zusatzfelder?.tilgungsfreie_zeit_bis);
   const plan = [];
   let datum = parseDate(d.naechste_rate) || addMonths(stichtag, schritt);
   if (datum <= stichtag) {
@@ -143,7 +150,8 @@ export function tilgungsplan(v, stichtag = new Date()) {
     const z = rest * zins / perJahr;
     let t;
     const letzte = ende && datum >= ende;
-    if (art === 'endfällig') t = letzte ? rest : 0;
+    if (tilgungsfrei && datum <= tilgungsfrei && !letzte) t = 0;
+    else if (art === 'endfällig') t = letzte ? rest : 0;
     else if (art === 'Tilgungsdarlehen') t = konstTilg ?? (rate !== null ? rate : rest);
     else t = rate !== null ? rate - z : rest; // Annuität; ohne Rate: alles fällig
     if (t <= 0 && !letzte) {

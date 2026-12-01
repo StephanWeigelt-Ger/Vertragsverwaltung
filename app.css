@@ -215,3 +215,4 @@ html, body { max-width: 100%; overflow-x: hidden; }
 
 /* Passwortfelder ohne Passwort-Manager (kein Vorschlag „Starkes Passwort“ in Safari) */
 input.pw { -webkit-text-security: disc; text-security: disc; font-family: inherit; }
+.stand { margin: -.4rem 0 .8rem; font-size: .8rem; }
