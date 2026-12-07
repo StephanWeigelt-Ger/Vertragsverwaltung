@@ -663,7 +663,7 @@ function einstellungen() {
     <section class="karte"><h2>Erinnerungen</h2>
       <p>Einen Monat vor Ablauf jeder Kündigungsfrist bekommst du einen Kalendereintrag mit Alarm. Abonniere dazu den Kalender in Outlook:
       Outlook → Kalender hinzufügen → <i>Aus dem Internet abonnieren</i> → Link einfügen. Die Alarme erscheinen dann als Push-Mitteilung auf iPhone, iPad und PC.</p>
-      ${verbunden ? '<button id="b-kal" class="primaer">Kalender-Link erzeugen</button> <button id="b-ics">.ics herunterladen</button><div id="kal-link"></div>' : '<p class="info">Erst Dropbox verbinden.</p>'}
+      ${verbunden ? `<button id="b-kal" class="primaer">${e.kalenderLink ? 'Kalender-Link anzeigen' : 'Kalender-Link erzeugen'}</button> <button id="b-ics">.ics herunterladen</button><div id="kal-link"></div>` : '<p class="info">Erst Dropbox verbinden.</p>'}
       <p>Zusätzlich zeigt die App selbst eine Mitteilung beim Öffnen, wenn eine Frist ansteht.</p>
       ${'Notification' in window ? (Notification.permission === 'granted' ? '<p class="gruen">Mitteilungen erlaubt.</p>' : '<button id="b-notif">Mitteilungen erlauben</button>') : ''}
     </section>
@@ -686,10 +686,18 @@ function einstellungen() {
   on('#b-notif', async () => { await Notification.requestPermission(); einstellungen(); pruefeErinnerungen(); });
   on('#b-key-weg', async () => { await store.setzeEinstellung('anthropicKey', null); einstellungen(); });
   on('#b-reset', () => { if (confirm('Wirklich zurücksetzen?')) { lock.reset(); location.reload(); } });
-  on('#b-kal', () => versuch(async () => {
-    const url = await store.kalenderLink();
+  // Der Kalender-Link bleibt gespeichert und wird immer angezeigt, damit man ihn jederzeit wieder findet.
+  const zeigeKalLink = (url) => {
+    if (!$('#kal-link') || !url) return;
     $('#kal-link').innerHTML = `<p><input readonly value="${esc(url)}" onclick="this.select()"></p><button id="b-copy">Link kopieren</button>`;
     $('#b-copy').onclick = () => navigator.clipboard.writeText(url).then(() => toast('Kopiert.'));
+  };
+  if (verbunden) zeigeKalLink(e.kalenderLink);
+  on('#b-kal', () => versuch(async () => {
+    const url = await store.kalenderLink();
+    if (url && url !== e.kalenderLink) await store.setzeEinstellung('kalenderLink', url);
+    zeigeKalLink(url);
+    $('#kal-link')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }));
   on('#b-ics', () => herunterladen({ blob: new Blob([c.kalenderICS(store.state.vertraege)], { type: 'text/calendar' }), name: 'vertragsfristen.ics' }));
   $('#f-pw').onsubmit = (ev) => { ev.preventDefault(); versuch(() => lock.changePassword(new FormData(ev.target).get('pw')), 'Passwort geändert.'); };

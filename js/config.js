@@ -11,5 +11,5 @@ export const CONFIG = {
   // Claude-Modell für die Vertragsanalyse in der App.
   modell: 'claude-opus-5-5',
   // App-Version, muss zu VERSION in sw.js passen.
-  version: 'vv-11',
+  version: 'vv-12',
 };

@@ -198,12 +198,15 @@ ul.punkte button { flex: none; }
 details.karte > summary { cursor: pointer; }
 
 /* iPhone: nichts darf breiter als der Bildschirm werden (Safari gibt Eingabefeldern eine Mindestbreite) */
-html, body { max-width: 100%; overflow-x: hidden; }
+/* overflow-x: clip statt hidden: hidden auf html und body macht body auf dem iPhone (Home-Bildschirm-App)
+   zum eigenen Scrollbereich, dann lässt sich die Seite unten nicht mehr bis zum Ende scrollen. */
+html { overflow-x: clip; }
+body { max-width: 100%; }
 .suchleiste input { min-width: 0; width: 100%; }
 .suchleiste button { flex: none; }
 .kopf > * { min-width: 0; }
 @media (max-width: 760px) {
-  main { width: 100%; box-sizing: border-box; overflow-x: hidden; }
+  main { width: 100%; box-sizing: border-box; overflow-x: clip; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .raster2, .karten { grid-template-columns: minmax(0, 1fr); }
   .kpi b { font-size: 1.25rem; overflow-wrap: anywhere; }
